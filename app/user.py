@@ -39,6 +39,18 @@ def create_user(payload: schemas.UserBaseSchema, db: Session = Depends(get_db)):
     # Return the successful creation response
     return schemas.UserResponse(Status=schemas.Status.Success, User=user_schema)
 
+@router.get(
+    "/search", status_code=status.HTTP_200_OK, response_model=schemas.ListUserResponse
+)
+def search_users_by_activation(activated: bool, db: Session = Depends(get_db)):
+    users = (
+        db.query(models.User)
+        .filter(models.User.activated == activated)
+        .all()
+    )
+    return schemas.ListUserResponse(
+        status=schemas.Status.Success, results=len(users), users=users
+    )
 
 @router.get(
     "/{userId}", status_code=status.HTTP_200_OK, response_model=schemas.GetUserResponse

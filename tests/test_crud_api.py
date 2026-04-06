@@ -1,5 +1,5 @@
 import time
-
+import uuid
 
 def test_root(test_client):
     response = test_client.get("/api/healthchecker")
@@ -104,3 +104,35 @@ def test_update_user_doesnt_exist(test_client, user_id, user_payload_updated):
     assert response.status_code == 404
     response_json = response.json()
     assert response_json["detail"] == f"No User with this id: `{user_id}` found"
+
+def test_search_users_by_activation(test_client, user_payload):
+    inactive_user = user_payload
+    active_user = {
+        "id": str(uuid.uuid4()),
+        "first_name": "Jane",
+        "last_name": "Smith",
+        "address": "456 Farmville",
+        "activated": True
+    }
+
+    response = test_client.post("/api/users", json=inactive_user)
+    assert response.status_code == 201
+
+    response = test_client.post("/api/users", json=active_user)
+    assert response.status_code == 201
+
+    response = test_client.get("/api/users/search?activated=false")
+    assert response.status_code == 200
+    response_json = response.json()
+    assert response_json["status"] == "Success"
+    assert response_json["results"] == 1
+    assert response_json["users"][0]["id"] == inactive_user["id"]
+    assert response_json["users"][0]["activated"] is False
+
+    response = test_client.get("/api/users/search?activated=true")
+    assert response.status_code == 200
+    response_json = response.json()
+    assert response_json["status"] == "Success"
+    assert response_json["results"] == 1
+    assert response_json["users"][0]["id"] == active_user["id"]
+    assert response_json["users"][0]["activated"] is True
